@@ -12,9 +12,8 @@ assertpy = "*"
 lxml = "*"
 jsonpath-ng = "*"
 cerberus = "*"
-reportportal-client = "*"
-pytest-reportportal = "*"
+pytest-reportportal = ">=5"
 pytest-xdist = {extras = ["psutil"], version = "*"}
 
 [requires]
-python_version = "3.8"
+python_version = "3.13"
