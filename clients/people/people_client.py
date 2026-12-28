@@ -1,9 +1,8 @@
 from json import dumps
 from uuid import uuid4
 
-from clients.people.base_client import BaseClient
+from clients.base_client import BaseClient
 from config import BASE_URI
-from utils.request import APIRequest
 
 
 class PeopleClient(BaseClient):
@@ -11,35 +10,30 @@ class PeopleClient(BaseClient):
         super().__init__()
 
         self.base_url = BASE_URI
-        self.request = APIRequest()
 
     def create_person(self, body=None):
-        last_name, response = self.__create_person_with_unique_last_name(body)
-        return last_name, response
+        """
+        Create a person from the given body, or one with a unique last name if there is no body
 
-    def __create_person_with_unique_last_name(self, body=None):
+        :return: tuple of the last name sent and the response
+        """
         if body is None:
-            last_name = f'User {str(uuid4())}'
-            payload = dumps({
-                'fname': 'New',
-                'lname': last_name
-            })
-        else:
-            last_name = body['lname']
-            payload = dumps(body)
+            body = {'fname': 'New', 'lname': f'User {uuid4()}'}
 
-        response = self.request.post(self.base_url, payload, self.headers)
-        return last_name, response
+        response = self.request.post(self.base_url, dumps(body), self.headers)
+        return body.get('lname'), response
 
     def read_one_person_by_id(self, person_id):
-        pass
+        return self.request.get(self.__person_url(person_id), self.headers)
 
     def read_all_persons(self):
-        return self.request.get(self.base_url)
+        return self.request.get(self.base_url, self.headers)
 
-    def update_person(self):
-        pass
+    def update_person(self, person_id, body):
+        return self.request.put(self.__person_url(person_id), dumps(body), self.headers)
 
     def delete_person(self, person_id):
-        url = f'{BASE_URI}/{person_id}'
-        return self.request.delete(url)
+        return self.request.delete(self.__person_url(person_id), self.headers)
+
+    def __person_url(self, person_id):
+        return f'{self.base_url}/{person_id}'

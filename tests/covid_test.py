@@ -1,37 +1,25 @@
+import pytest
 import requests
 from assertpy import assert_that
-from lxml import etree
 
-from config import COVID_TRACKER_HOST
-from utils.print_helpers import pretty_print
+from tests.helpers.covid_helpers import parse_xml, total_cases_by_country, total_cases_overall
 
-
-def test_covid_cases_have_crossed_a_million():
-    response = requests.get(f'{COVID_TRACKER_HOST}/api/v1/summary/latest')
-    pretty_print(response.headers)
-
-    response_xml = response.text
-    xml_tree = etree.fromstring(bytes(response_xml, encoding='utf8'))
-
-    # use .xpath on xml_tree object to evaluate the expression
-    total_cases = xml_tree.xpath("//data/summary/total_cases")[0].text
-    assert_that(int(total_cases)).is_greater_than(1000000)
+pytestmark = pytest.mark.covid
 
 
-def test_overall_covid_cases_match_sum_of_total_cases_by_country():
-    response = requests.get(f'{COVID_TRACKER_HOST}/api/v1/summary/latest')
-    pretty_print(response.headers)
+@pytest.fixture
+def summary(covid_client):
+    response = covid_client.read_latest_summary()
+    assert_that(response.status_code).is_equal_to(requests.codes.ok)
+    return parse_xml(response.text)
 
-    response_xml = response.text
-    xml_tree = etree.fromstring(bytes(response_xml, encoding='utf8'))
 
-    overall_cases = int(xml_tree.xpath("//data/summary/total_cases")[0].text)
-    # Another way to specify XPath first and then use to evaluate
-    # on an XML tree
-    search_for = etree.XPath("//data//regions//total_cases")
-    cases_by_country = 0
-    for region in search_for(xml_tree):
-        cases_by_country += int(region.text)
+def test_covid_cases_have_crossed_a_million(summary):
+    assert_that(total_cases_overall(summary)).is_greater_than(1000000)
 
-    assert_that(overall_cases).is_greater_than(cases_by_country)
 
+def test_overall_covid_cases_match_sum_of_total_cases_by_country(summary):
+    cases_by_country = total_cases_by_country(summary)
+
+    assert_that(cases_by_country).is_not_empty()
+    assert_that(sum(cases_by_country)).is_equal_to(total_cases_overall(summary))

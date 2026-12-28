@@ -2,7 +2,8 @@ from jsonpath_ng import parse
 
 
 def search_created_user_in(peoples, last_name):
-    return [person for person in peoples if person['lname'] == last_name][0]
+    """Return the person with the given last name, or None if there isn't one"""
+    return next((person for person in peoples if person['lname'] == last_name), None)
 
 
 def search_nodes_using_json_path(peoples, json_path):

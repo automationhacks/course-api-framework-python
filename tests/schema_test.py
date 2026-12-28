@@ -1,36 +1,21 @@
-import json
-
-import requests
+import pytest
 from assertpy import assert_that, soft_assertions
-from cerberus import Validator
 
-from config import BASE_URI
+from tests.assertions.people_assertions import assert_person_matches_schema
 
-schema = {
-    "fname": {'type': 'string'},
-    "lname": {'type': 'string'},
-    "person_id": {'type': 'number'},
-    "timestamp": {'type': 'string'}
-}
+pytestmark = pytest.mark.people
 
 
-def test_read_one_operation_has_expected_schema():
-    response = requests.get(f'{BASE_URI}/1')
-    person = json.loads(response.text)
+def test_read_one_operation_has_expected_schema(people_client, new_person):
+    person_id = new_person()['person_id']
 
-    validator = Validator(schema, require_all=True)
-    is_valid = validator.validate(person)
-
-    assert_that(is_valid, description=validator.errors).is_true()
+    assert_person_matches_schema(people_client.read_one_person_by_id(person_id).as_dict)
 
 
-def test_read_all_operation_has_expected_schema():
-    response = requests.get(BASE_URI)
-    persons = json.loads(response.text)
+def test_read_all_operation_has_expected_schema(people_client):
+    persons = people_client.read_all_persons().as_dict
 
-    validator = Validator(schema, require_all=True)
-
+    assert_that(persons).is_not_empty()
     with soft_assertions():
         for person in persons:
-            is_valid = validator.validate(person)
-            assert_that(is_valid, description=validator.errors).is_true()
+            assert_person_matches_schema(person)
